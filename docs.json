@@ -52,9 +52,6 @@
         "groups": [
           {
             "group": "API documentation",
-            "pages": [
-              "api-reference/introduction"
-            ],
             "openapi": {
               "source": "v1.yaml",
               "directory": "api-reference"
