@@ -53,8 +53,7 @@
           {
             "group": "API documentation",
             "openapi": {
-              "source": "v1.yaml",
-              "directory": "api-reference"
+              "source": "api-reference/v1.yaml"
             }
           }
         ]
