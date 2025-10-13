@@ -1,0 +1,1912 @@
+openapi: 3.0.4
+info:
+  title: Helo API
+  description: Helo API
+  version: '1'
+servers:
+  - url: https://api.helohq.com
+security:
+  - bearerAuth: []
+tags:
+  - name: Channels
+    description: Create and manage communication channels for organizing messages.
+  - name: Domains
+    description: Register, verify, and manage domains for email sending.
+  - name: Sending
+    description: Send email.
+  - name: Activity Statistics
+    description: Access activity statistics.
+  - name: WebhookEndpoints
+    description: Create and manage webhook endpoints for event notifications.
+paths:
+  /activity/events:
+    get:
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: channelId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: after
+          schema:
+            type: string
+          in: query
+          required: false
+        - name: startDate
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: false
+        - name: endDate
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: false
+        - name: limit
+          schema:
+            maximum: 500
+            type: integer
+          in: query
+          required: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: 
+                $ref: '#/components/schemas/ActivityEventsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json: {}
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      operationId: activityEvents_list
+      tags:
+        - ActivityEvents
+      summary: List all activity events
+      description: Retrieves a paginated list of all activity events for monitoring and audit purposes.
+      x-codeSampleId: activityEvents_list
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            opts = {
+              channel_id: "38400000-8cf0-11bd-b23e-10b96e4ef00d",
+              after: "after_example",
+              start_date: Time.parse("2013-10-20T19:20:30+01:00"),
+              end_date: Time.parse("2013-10-20T19:20:30+01:00"),
+              limit: 56
+            }
+            Helo::ActivityEvents.list(opts)
+  /channels:
+    post:
+      tags:
+        - Channels
+      description: Creates a new communication channel for organizing and routing messages.
+      operationId: channel_create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChannelRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create a channel
+      x-codeSampleId: channel_create
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            create_channel_request = Helo::CreateChannelRequest.new({ name: "name_example", delivery_type: Helo::DeliveryType::LIVE })
+            Helo::Channels.create(create_channel_request)
+    get:
+      tags:
+        - Channels
+      description: Retrieves a list of all channels accessible to the current user.
+      operationId: channel_list
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: channelIds
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+          explode: false
+        - name: deliveryType
+          in: query
+          schema:
+            enum:
+              - live
+              - blackhole
+              - routed
+              - null
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginationResultOfChannelResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List all channels
+      x-codeSampleId: channel_list
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            opts = {
+              limit: 56,
+              offset: 56,
+              name: "name_example",
+              channel_ids: [ "inner_example" ],
+              delivery_type: "live"
+            }
+            Helo::Channels.list(opts)
+  /channels/{id}:
+    patch:
+      tags:
+        - Channels
+      description: Modifies the settings and configuration of an existing channel.
+      operationId: channel_update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateChannelRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update a channel
+      x-codeSampleId: channel_update
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            update_channel_request = Helo::UpdateChannelRequest.new
+            Helo::Channels.update(id, update_channel_request)
+    get:
+      tags:
+        - Channels
+      description: Fetches the details and configuration of a specific channel.
+      operationId: channel_retrieve
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelResponse'
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve a channel
+      x-codeSampleId: channel_retrieve
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Channels.retrieve(id)
+    delete:
+      tags:
+        - Channels
+      description: Permanently removes a channel and all associated data.
+      operationId: channel_delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete a channel
+      x-codeSampleId: channel_delete
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Channels.delete(id)
+  /domains:
+    post:
+      tags:
+        - Domains
+      description: Registers a new domain for sending emails. The domain must be verified before it can be used.
+      operationId: domain_create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDomainRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainWithDnsResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create a domain
+      x-codeSampleId: domain_create
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            create_domain_request = Helo::CreateDomainRequest.new({ name: "name_example" })
+            Helo::Domains.create(create_domain_request)
+    get:
+      tags:
+        - Domains
+      description: Retrieves all domains associated with the current account, including their verification status.
+      operationId: domain_list
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: name
+          in: query
+          schema:
+            type: string
+        - name: channelIds
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+          explode: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedResponseOfDomainResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List all domains
+      x-codeSampleId: domain_list
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            opts = {
+              limit: 56,
+              offset: 56,
+              name: "name_example",
+              channel_ids: [ "inner_example" ]
+            }
+            Helo::Domains.list(opts)
+  /domains/{id}:
+    patch:
+      tags:
+        - Domains
+      description: Modifies the configuration settings of an existing domain.
+      operationId: domain_update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDomainRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update a domain
+      x-codeSampleId: domain_update
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            update_domain_request = Helo::UpdateDomainRequest.new
+            Helo::Domains.update(id, update_domain_request)
+    get:
+      tags:
+        - Domains
+      description: Gets detailed information about a specific domain, including verification status and configuration.
+      operationId: domain_retrieve
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainWithDnsResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve a domain
+      x-codeSampleId: domain_retrieve
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Domains.retrieve(id)
+    delete:
+      tags:
+        - Domains
+      description: Removes a domain from the account. This will stop all email sending from this domain.
+      operationId: domain_delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete a domain
+      x-codeSampleId: domain_delete
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Domains.delete(id)
+  /domains/{id}/verify:
+    post:
+      tags:
+        - Domains
+      description: Initiates the domain verification process by checking DNS records.
+      operationId: domain_verify
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DnsRecordsResponse2'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Verify a domain
+      x-codeSampleId: domain_verify
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Domains.verify(id)
+  /domains/{id}/rotate-key:
+    post:
+      tags:
+        - Domains
+      description: Generates new DKIM keys for the domain. This is recommended for security best practices.
+      operationId: domain_rotateKey
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DnsRecordResponse2'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Rotate a domain key
+      x-codeSampleId: domain_rotateKey
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::Domains.rotate_key(id)
+  /send/transactional:
+    post:
+      tags:
+        - Sending
+      summary: Send a single transactional email
+      operationId: send_transactional
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendTransactionalRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendTransactionalAcceptedResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-codeSampleId: send_transactional
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            send_transactional_request = Helo::SendTransactionalRequest.new({ from: Helo::MailAddress.new({ email: "email_example" }), to: [ Helo::MailAddress.new({ email: "email_example" }) ] })
+            Helo::Sending.transactional(send_transactional_request)
+  /send/transactional/batch:
+    post:
+      tags:
+        - Sending
+      summary: Send multiple transactional emails
+      operationId: send_transactional_batch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/SendTransactionalRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SendTransactionalResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SendTransactionalResponse'
+      x-codeSampleId: send_transactional_batch
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            send_transactional_request = [ Helo::SendTransactionalRequest.new({ from: Helo::MailAddress.new({ email: "email_example" }), to: [ Helo::MailAddress.new({ email: "email_example" }) ] }) ]
+            Helo::Sending.transactional_batch(send_transactional_request)
+  /send/broadcast:
+    post:
+      tags:
+        - Sending
+      summary: Send an email broadcast
+      operationId: send_broadcast
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendBroadcastRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendBroadcastResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      x-codeSampleId: send_broadcast
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            send_broadcast_request = Helo::SendBroadcastRequest.new({ from: Helo::MailAddress.new({ email: "email_example" }), template: Helo::SendBroadcastRequestTemplate.new, messages: [ Helo::SendBroadcastRequestMessagesInner.new({ to: [ Helo::MailAddress.new({ email: "email_example" }) ] }) ] })
+            Helo::Sending.broadcast(send_broadcast_request)
+  /activity/statistics/hourly:
+    get:
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: channelId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: from
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: to
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: tag
+          schema:
+            type: string
+          in: query
+          required: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json: {}
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      operationId: statistics_retrieveHourly
+      tags:
+        - Activity Statistics
+      summary: Retrieve hourly statistics
+      description: Fetches hourly aggregated statistics.
+      x-codeSampleId: statistics_retrieveHourly
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            from = Time.parse("2013-10-20T19:20:30+01:00")
+            to = Time.parse("2013-10-20T19:20:30+01:00")
+            opts = {
+              channel_id: "38400000-8cf0-11bd-b23e-10b96e4ef00d",
+              tag: "tag_example"
+            }
+            Helo::ActivityStatistics.retrieve_hourly(from, to, opts)
+  /activity/statistics/daily:
+    get:
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: channelId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: from
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: to
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: tag
+          schema:
+            type: string
+          in: query
+          required: false
+        - name: timezone
+          schema:
+            type: string
+          in: query
+          required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json: {}
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      operationId: statistics_retrieveDaily
+      tags:
+        - Activity Statistics
+      summary: Retrieve daily statistics
+      description: Fetches daily aggregated statistics.
+      x-codeSampleId: statistics_retrieveDaily
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            from = Time.parse("2013-10-20T19:20:30+01:00")
+            to = Time.parse("2013-10-20T19:20:30+01:00")
+            timezone = "timezone_example"
+            opts = {
+              channel_id: "38400000-8cf0-11bd-b23e-10b96e4ef00d",
+              tag: "tag_example"
+            }
+            Helo::ActivityStatistics.retrieve_daily(from, to, timezone, opts)
+  /activity/statistics/totals:
+    get:
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: channelId
+          schema:
+            type: string
+            format: uuid
+          in: query
+          required: false
+        - name: from
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: to
+          schema:
+            type: string
+            format: date-time
+          in: query
+          required: true
+        - name: tag
+          schema:
+            type: string
+          in: query
+          required: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatisticsTotalsResponse'
+        '401':
+          description: Unauthorized
+          content:
+            application/json: {}
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      operationId: statistics_retrieveTotals
+      tags:
+        - Activity Statistics
+      summary: Retrieve all time statistics
+      description: Fetches cumulative statistics.
+      x-codeSampleId: statistics_retrieveTotals
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            from = Time.parse("2013-10-20T19:20:30+01:00")
+            to = Time.parse("2013-10-20T19:20:30+01:00")
+            opts = {
+              channel_id: "38400000-8cf0-11bd-b23e-10b96e4ef00d",
+              tag: "tag_example"
+            }
+            Helo::ActivityStatistics.retrieve_totals(from, to, opts)
+  /webhook-endpoints:
+    post:
+      tags:
+        - WebhookEndpoints
+      description: Registers a new webhook endpoint to receive event notifications.
+      operationId: webhookendpoint_create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWebhookEndpointRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Create a webhook endpoint
+      x-codeSampleId: webhookendpoint_create
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            create_webhook_endpoint_request = Helo::CreateWebhookEndpointRequest.new({ url: "url_example", events: [ "accepted" ] })
+            Helo::WebhookEndpoints.create(create_webhook_endpoint_request)
+    get:
+      tags:
+        - WebhookEndpoints
+      description: Retrieves all webhook endpoints configured for the account.
+      operationId: webhookendpoint_list
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            format: int32
+        - name: channelIds
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+              format: uuid
+          explode: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginationResultOfWebhookEndpointResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: List all webhook endpoints
+      x-codeSampleId: webhookendpoint_list
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            opts = {
+              limit: 56,
+              offset: 56,
+              channel_ids: [ "inner_example" ]
+            }
+            Helo::WebhookEndpoints.list(opts)
+  /webhook-endpoints/{id}:
+    get:
+      tags:
+        - WebhookEndpoints
+      description: Fetches the details and configuration of a specific webhook endpoint.
+      operationId: webhookendpoint_retrieve
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Retrieve a webhook endpoint
+      x-codeSampleId: webhookendpoint_retrieve
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::WebhookEndpoints.retrieve(id)
+    patch:
+      tags:
+        - WebhookEndpoints
+      description: Modifies the configuration of an existing webhook endpoint.
+      operationId: webhookendpoint_update
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateWebhookEndpointRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Update a webhook endpoint
+      x-codeSampleId: webhookendpoint_update
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            update_webhook_endpoint_request = Helo::UpdateWebhookEndpointRequest.new
+            Helo::WebhookEndpoints.update(id, update_webhook_endpoint_request)
+    delete:
+      tags:
+        - WebhookEndpoints
+      description: Permanently removes a webhook endpoint.
+      operationId: webhookendpoint_delete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Delete a webhook endpoint
+      x-codeSampleId: webhookendpoint_delete
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::WebhookEndpoints.delete(id)
+  /webhook-endpoints/{id}/regenerate-signing-key:
+    post:
+      tags:
+        - WebhookEndpoints
+      description: Generates a new signing key for webhook payload verification.
+      operationId: webhookendpoint_regenerateSigningKey
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpointResponse'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      summary: Regenerate webhook signing key
+      x-codeSampleId: webhookendpoint_regenerateSigningKey
+      x-codeSamples:
+        - lang: ruby
+          source: |-
+            Helo.configure do |config|
+              config.access_token = "YOUR_BEARER_TOKEN"
+            end
+
+            id = "38400000-8cf0-11bd-b23e-10b96e4ef00d"
+            Helo::WebhookEndpoints.regenerate_signing_key(id)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ValidationError:
+      required:
+        - message
+      type: object
+      properties:
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        instance:
+          type: string
+        status:
+          type: integer
+          format: int32
+        code:
+          type: string
+        detail:
+          type: string
+        requestId:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/ValidationError'
+    ChannelResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        deliveryType:
+          $ref: '#/components/schemas/DeliveryType'
+        trackLinks:
+          type: boolean
+        trackOpens:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateChannelRequest:
+      required:
+        - name
+        - deliveryType
+      type: object
+      properties:
+        name:
+          type: string
+        deliveryType:
+          $ref: '#/components/schemas/DeliveryType'
+        trackLinks:
+          type: boolean
+        trackOpens:
+          type: boolean
+    DeliveryType:
+      enum:
+        - live
+        - blackhole
+        - routed
+    PaginationResultOfChannelResponse:
+      required:
+        - results
+        - totalCount
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelResponse'
+        totalCount:
+          type: integer
+          format: int32
+    UpdateChannelRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        deliveryType:
+          $ref: '#/components/schemas/DeliveryType'
+        trackLinks:
+          type: boolean
+        trackOpens:
+          type: boolean
+    CreateDomainRequest:
+      required:
+        - name
+      type: object
+      properties:
+        name:
+          type: string
+        channels:
+          type: array
+          items:
+            type: string
+            format: uuid
+    DnsRecordResponse:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/DnsRecordType'
+        host:
+          type: string
+          nullable: true
+        value:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/DnsRecordStatus'
+      nullable: true
+    DnsRecordResponse2:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/DnsRecordType'
+        host:
+          type: string
+          nullable: true
+        value:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/DnsRecordStatus'
+    DnsRecordsResponse:
+      type: object
+      properties:
+        domainKeyActive:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        domainKeyPending:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        returnPath:
+          type: array
+          items:
+            $ref: '#/components/schemas/DnsRecordResponse2'
+          nullable: true
+        tracking:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        unsubscribe:
+          $ref: '#/components/schemas/DnsRecordResponse'
+      nullable: true
+    DnsRecordsResponse2:
+      type: object
+      properties:
+        domainKeyActive:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        domainKeyPending:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        returnPath:
+          type: array
+          items:
+            $ref: '#/components/schemas/DnsRecordResponse2'
+          nullable: true
+        tracking:
+          $ref: '#/components/schemas/DnsRecordResponse'
+        unsubscribe:
+          $ref: '#/components/schemas/DnsRecordResponse'
+    DnsRecordStatus:
+      enum:
+        - pending
+        - verified
+        - failing
+        - failed
+    DnsRecordType:
+      enum:
+        - txt
+        - cname
+    DomainResponse:
+      required:
+        - channels
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+          nullable: true
+        verified:
+          type: boolean
+        channels:
+          type: array
+          items:
+            type: string
+            format: uuid
+          nullable: true
+    DomainWithDnsResponse:
+      required:
+        - channels
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        name:
+          type: string
+          nullable: true
+        verified:
+          type: boolean
+        channels:
+          type: array
+          items:
+            type: string
+            format: uuid
+          nullable: true
+        dnsRecords:
+          $ref: '#/components/schemas/DnsRecordsResponse'
+    PaginatedResponseOfDomainResponse:
+      required:
+        - totalCount
+        - results
+      type: object
+      properties:
+        totalCount:
+          type: integer
+          format: int32
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DomainResponse'
+    UpdateDomainRequest:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: string
+            format: uuid
+    MailAddress:
+      required:
+        - email
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+    SendBroadcastRequest:
+      required:
+        - from
+        - template
+        - messages
+      type: object
+      properties:
+        from:
+          $ref: '#/components/schemas/MailAddress'
+        replyTo:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAddress'
+        template:
+          type: object
+          properties:
+            id:
+              type: string
+            subject:
+              type: string
+            html:
+              type: string
+            text:
+              type: string
+            inlineStyles:
+              type: boolean
+            data:
+              type: object
+              description: Model used for template placeholder replacement
+        tracking:
+          type: object
+          properties:
+            opens:
+              type: boolean
+            links:
+              type: boolean
+        attachments:
+          type: array
+          items:
+            required:
+              - content
+              - fileName
+              - disposition
+            type: object
+            properties:
+              content:
+                type: string
+                format: byte
+              contentId:
+                type: string
+              contentType:
+                type: string
+              fileName:
+                type: string
+              disposition:
+                enum:
+                  - attachment
+                  - inline
+        tags:
+          type: array
+          items:
+            type: string
+        headers:
+          type: object
+        metadata:
+          type: object
+        messages:
+          type: array
+          items:
+            required:
+              - to
+            type: object
+            properties:
+              to:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailAddress'
+              cc:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailAddress'
+              bcc:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MailAddress'
+              tags:
+                type: array
+                items:
+                  type: string
+              headers:
+                type: object
+              metadata:
+                type: object
+              data:
+                type: object
+                description: Model used for template placeholder replacement
+    SendBroadcastResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        broadcastId:
+          type: string
+          format: uuid
+    SendTransactionalAcceptedResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        messageId:
+          type: string
+          format: uuid
+        suppressions:
+          type: array
+          items:
+            type: string
+    SendTransactionalRequest:
+      required:
+        - from
+        - to
+      type: object
+      properties:
+        from:
+          $ref: '#/components/schemas/MailAddress'
+        to:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAddress'
+        cc:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAddress'
+        bcc:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAddress'
+        replyTo:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAddress'
+        subject:
+          type: string
+        html:
+          type: string
+        text:
+          type: string
+        template:
+          type: object
+          properties:
+            id:
+              type: string
+            subject:
+              type: string
+            html:
+              type: string
+            text:
+              type: string
+            inlineStyles:
+              type: boolean
+            data:
+              type: object
+              description: Model used for template placeholder replacement
+        tracking:
+          type: object
+          properties:
+            opens:
+              type: boolean
+            links:
+              type: boolean
+        attachments:
+          type: array
+          items:
+            required:
+              - content
+              - fileName
+              - disposition
+            type: object
+            properties:
+              content:
+                type: string
+                format: byte
+              contentId:
+                type: string
+              contentType:
+                type: string
+              fileName:
+                type: string
+              disposition:
+                enum:
+                  - attachment
+                  - inline
+        tags:
+          type: array
+          items:
+            type: string
+        headers:
+          type: object
+        metadata:
+          type: object
+    SendTransactionalResponse:
+      type: object
+      anyOf:
+        - $ref: '#/components/schemas/SendTransactionalResponseSendTransactionalAcceptedResponse'
+        - $ref: '#/components/schemas/SendTransactionalResponseSendTransactionalFailedResponse'
+    SendTransactionalResponseSendTransactionalAcceptedResponse:
+      properties:
+        status:
+          type: string
+        messageId:
+          type: string
+          format: uuid
+        suppressions:
+          type: array
+          items:
+            type: string
+    SendTransactionalResponseSendTransactionalFailedResponse:
+      properties:
+        status:
+          type: string
+        errorCode:
+          type: string
+        errorMessage:
+          type: string
+    Statistics:
+      type: object
+      properties:
+        sent:
+          type: integer
+        delivered:
+          type: integer
+        opened:
+          type: integer
+        clicked:
+          type: integer
+        bounced:
+          type: integer
+        unsubscribed:
+          type: integer
+        complained:
+          type: integer
+    StatisticsTotalsResponse:
+      type: object
+      properties:
+        transactional:
+          $ref: '#/components/schemas/Statistics'
+        broadcast:
+          $ref: '#/components/schemas/Statistics'
+    StatisticsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              timestamp:
+                type: string
+                format: date-time
+              transactional:
+                $ref: '#/components/schemas/Statistics'
+              broadcast:
+                $ref: '#/components/schemas/Statistics'
+    CreateWebhookEndpointRequest:
+      required:
+        - url
+        - events
+      type: object
+      properties:
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            enum:
+              - accepted
+              - processed
+              - clicked
+              - opened
+            type: string
+        channelId:
+          type: string
+          format: uuid
+        additionalHeaders:
+          type: object
+        enabled:
+          type: boolean
+    PaginationResultOfWebhookEndpointResponse:
+      required:
+        - results
+        - totalCount
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEndpointResponse'
+        totalCount:
+          type: integer
+          format: int32
+    UpdateWebhookEndpointRequest:
+      type: object
+      properties:
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            enum:
+              - accepted
+              - processed
+              - clicked
+              - opened
+            type: string
+        channelId:
+          type: string
+          format: uuid
+        additionalHeaders:
+          type: object
+        enabled:
+          type: boolean
+    WebhookEndpointResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        channelId:
+          type: string
+          format: uuid
+          nullable: true
+        url:
+          type: string
+        payloadSigningKey:
+          type: string
+        enabled:
+          type: boolean
+        additionalHeaders:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEventsTrigger'
+    WebhookEventsTrigger:
+      enum:
+        - accepted
+        - processed
+        - delivered
+        - bounced
+        - opened
+        - clicked
+        - reported-spam
+        - subscription-changed
+        - channel-suspended
+        - channel-high-bounce-rate
+        - channel-high-spam-rate
+    ActivityEventsResponse:
+        type: object
+        required:
+          - results
+          - totalCount
+        properties:
+          after:
+            type: string
+          totalCount:
+            type: number
+          results:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                messageId:
+                  format: uuid
+                  type: string
+                channelId:
+                  format: uuid
+                  type: string
+                mailType:
+                  type: string
+                  enum: [transactional, broadcast]
+                mailSource:
+                  type: string
+                  enum: [smtp, api]
+                eventType:
+                  type: string
+                  enum: [accepted, processed, delivered, bounced, opened, clicked, reported_spam, subscription_changed]
+                timestamp:
+                  format: date-time
+                  type: string
+                subject:
+                  type: string
+                recipients:
+                  type: array
+                  items:
+                    type: string
